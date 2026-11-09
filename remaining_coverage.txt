@@ -1,0 +1,263 @@
+    1|       |
+    2|       |#include "simulation.h"
+    3|       |#include "../math/wave.h"
+    4|       |
+    5|       |#include <stdlib.h>
+    6|       |#include <stdint.h>
+    7|       |#include <math.h>
+    8|       |
+    9|       |#ifndef SIMULATION_MALLOC
+   10|       |#define SIMULATION_MALLOC malloc
+   11|       |#endif
+   12|       |
+   13|       |#ifndef SIMULATION_CALLOC
+   14|       |#define SIMULATION_CALLOC calloc
+   15|       |#endif
+   16|       |
+   17|       |static int valid_parameters(
+   18|       |    double wavelength, double slit_distance,
+   19|       |    double screen_distance, double amplitude
+   20|     32|) {
+   21|     32|    return isfinite(wavelength) && wavelength > 0.0 &&
+                                                 ^31
+   22|     32|           isfinite(slit_distance) && slit_distance > 0.0 &&
+                                                    ^29
+   23|     32|           isfinite(screen_distance) && screen_distance > 0.0 &&
+                                                      ^28
+   24|     32|           isfinite(amplitude) && amplitude >= 0.0;
+                                                ^26
+   25|     32|}
+   26|       |
+   27|       |#ifdef SIMULATION_TEST_ALLOCATORS
+   28|       |void *test_malloc(size_t size);
+   29|       |void *test_calloc(size_t count, size_t size);
+   30|       |#endif
+   31|       |
+   32|       |Simulation *simulation_create(
+   33|       |    int width, int height,
+   34|       |    double screen_width, double screen_height,
+   35|       |    double wavelength, double slit_distance,
+   36|       |    double screen_distance, double amplitude
+   37|     21|) {
+   38|     21|    if (width <= 0 || height <= 0 ||
+                                    ^20
+   39|     21|        !isfinite(screen_width) || screen_width <= 0.0 ||
+                      ^19^19                       ^18
+   40|     21|        !isfinite(screen_height) || screen_height <= 0.0 ||
+                      ^17^17                        ^16
+   41|     21|        !valid_parameters(wavelength, slit_distance,
+   42|     15|                          screen_distance, amplitude)) {
+   43|      8|        return NULL;
+   44|      8|    }
+   45|       |
+   46|     13|    size_t w = (size_t)width;
+   47|     13|    size_t h = (size_t)height;
+   48|       |
+   49|     13|    if (w > SIZE_MAX / h) {
+   50|      0|        return NULL;
+   51|      0|    }
+   52|       |
+   53|     13|    size_t count = w * h;
+   54|       |
+   55|     13|    if (count > SIZE_MAX / sizeof(double)) {
+   56|      0|        return NULL;
+   57|      0|    }
+   58|       |
+   59|     13|    Simulation *simulation = SIMULATION_MALLOC(sizeof(Simulation));
+   60|       |
+   61|     13|    if (simulation == NULL) {
+   62|      1|        return NULL;
+   63|      1|    }
+   64|       |
+   65|     12|    simulation->intensity = SIMULATION_CALLOC(count, sizeof(double));
+   66|       |
+   67|     12|    if (simulation->intensity == NULL) {
+   68|      1|        free(simulation);
+   69|      1|        return NULL;
+   70|      1|    }
+   71|       |
+   72|     11|    simulation->width = width;
+   73|     11|    simulation->height = height;
+   74|     11|    simulation->screen_width = screen_width;
+   75|     11|    simulation->screen_height = screen_height;
+   76|       |
+   77|     11|    simulation->wavelength = wavelength;
+   78|     11|    simulation->slit_distance = slit_distance;
+   79|     11|    simulation->screen_distance = screen_distance;
+   80|     11|    simulation->amplitude = amplitude;
+   81|       |
+   82|     11|    return simulation;
+   83|     12|}
+   84|       |
+   85|     12|void simulation_destroy(Simulation *simulation) {
+   86|     12|    if (simulation == NULL) {
+   87|      1|        return;
+   88|      1|    }
+   89|       |
+   90|     11|    free(simulation->intensity);
+   91|     11|    free(simulation);
+   92|     11|}
+   93|       |
+   94|       |int simulation_set_parameters(
+   95|       |    Simulation *simulation,
+   96|       |    double wavelength, double slit_distance,
+   97|       |    double screen_distance, double amplitude
+   98|      6|) {
+   99|      6|    if (simulation == NULL ||
+  100|      6|        !valid_parameters(wavelength, slit_distance,
+  101|      5|                          screen_distance, amplitude)) {
+  102|      5|        return 0;
+  103|      5|    }
+  104|       |
+  105|      1|    simulation->wavelength = wavelength;
+  106|      1|    simulation->slit_distance = slit_distance;
+  107|      1|    simulation->screen_distance = screen_distance;
+  108|      1|    simulation->amplitude = amplitude;
+  109|       |
+  110|      1|    return 1;
+  111|      6|}
+  112|       |
+  113|     14|int simulation_calculate(Simulation *simulation) {
+  114|     14|    if (simulation == NULL || simulation->intensity == NULL) {
+                                            ^13                      ^13
+  115|      2|        return 0;
+  116|      2|    }
+  117|       |
+  118|     12|    if (!valid_parameters(
+  119|     12|            simulation->wavelength,
+  120|     12|            simulation->slit_distance,
+  121|     12|            simulation->screen_distance,
+  122|     12|            simulation->amplitude)) {
+  123|      1|        return 0;
+  124|      1|    }
+  125|       |
+  126|     11|    if (simulation->width <= 0 || simulation->height <= 0 ||
+                                                ^10
+  127|     11|        !isfinite(simulation->screen_width) ||
+                      ^9^9
+  128|     11|        simulation->screen_width <= 0.0 ||
+                      ^8
+  129|     11|        !isfinite(simulation->screen_height) ||
+                      ^7^7
+  130|     11|        simulation->screen_height <= 0.0) {
+                      ^6
+  131|      6|        return 0;
+  132|      6|    }
+  133|       |
+  134|       |    /*
+  135|       |     * The two slits are represented as point sources
+  136|       |     * in a 2D cross-section of the experiment.
+  137|       |     */
+  138|      5|    Vector2 slit1 = vector2_create(
+  139|      5|        0.0, simulation->slit_distance / 2.0
+  140|      5|    );
+  141|       |
+  142|      5|    Vector2 slit2 = vector2_create(
+  143|      5|        0.0, -simulation->slit_distance / 2.0
+  144|      5|    );
+  145|       |
+  146|    325|    for (int y = 0; y < simulation->height; y++) {
+                                                          ^320
+  147|       |
+  148|       |        /*
+  149|       |         * Convert the horizontal pixel position
+  150|       |         * on the detector into a physical coordinate.
+  151|       |         *
+  152|       |         * We use y as the transverse coordinate
+  153|       |         * in the physical 2D cross-section.
+  154|       |         */
+  155|    321|        double position = (
+  156|    321|            ((double)y + 0.5) / simulation->height - 0.5
+  157|    321|        ) * simulation->screen_height;
+  158|       |
+  159|    321|        Vector2 point = vector2_create(
+  160|    321|            simulation->screen_distance, position
+  161|    321|        );
+  162|       |
+  163|    321|        double intensity = double_slit_intensity(
+  164|    321|            slit1,
+  165|    321|            slit2,
+  166|    321|            point,
+  167|    321|            simulation->wavelength,
+  168|    321|            simulation->amplitude
+  169|    321|        );
+  170|       |
+  171|    321|        if (!isfinite(intensity)) {
+  172|      1|            return 0;
+  173|      1|        }
+  174|       |
+  175|       |        /*
+  176|       |         * The idealized slit model is uniform
+  177|       |         * along the other screen direction.
+  178|       |         */
+  179|  32.3k|        for (int x = 0; x < simulation->width; x++) {
+                      ^320                                   ^32.0k
+  180|  32.0k|            size_t index =
+  181|  32.0k|                (size_t)y * simulation->width + x;
+  182|       |
+  183|  32.0k|            simulation->intensity[index] = intensity;
+  184|  32.0k|        }
+  185|    320|    }
+  186|       |
+  187|      4|    return 1;
+  188|      5|}
+  189|       |
+  190|       |double simulation_get_intensity(
+  191|       |    const Simulation *simulation, int x, int y
+  192|  32.1k|) {
+  193|  32.1k|    if (simulation == NULL || simulation->intensity == NULL) {
+                                            ^32.1k                   ^32.1k
+  194|      2|        return NAN;
+  195|      2|    }
+  196|       |
+  197|  32.1k|    if (x < 0 || x >= simulation->width ||
+                               ^32.1k
+  198|  32.1k|        y < 0 || y >= simulation->height) {
+                      ^32.1k   ^32.1k
+  199|      4|        return NAN;
+  200|      4|    }
+  201|       |
+  202|  32.1k|    size_t index = (size_t)y * simulation->width + x;
+  203|       |
+  204|  32.1k|    return simulation->intensity[index];
+  205|  32.1k|}
+  206|       |
+  207|      8|int simulation_normalize(Simulation *simulation) {
+  208|      8|    if (simulation == NULL || simulation->intensity == NULL ||
+                                            ^7                       ^7
+  209|      8|        simulation->width <= 0 || simulation->height <= 0) {
+                      ^6                        ^5
+  210|      4|        return 0;
+  211|      4|    }
+  212|       |
+  213|      4|    size_t count =
+  214|      4|        (size_t)simulation->width * simulation->height;
+  215|       |
+  216|      4|    double maximum = 0.0;
+  217|       |
+  218|  16.0k|    for (size_t i = 0; i < count; i++) {
+                                                ^16.0k
+  219|  16.0k|        double value = simulation->intensity[i];
+  220|       |
+  221|  16.0k|        if (!isfinite(value) || value < 0.0) {
+                                              ^16.0k
+  222|      2|            return 0;
+  223|      2|        }
+  224|       |
+  225|  16.0k|        if (value > maximum) {
+  226|      4|            maximum = value;
+  227|      4|        }
+  228|  16.0k|    }
+  229|       |
+  230|      2|    if (maximum == 0.0) {
+  231|      1|        return 1;
+  232|      1|    }
+  233|       |
+  234|  8.00k|    for (size_t i = 0; i < count; i++) {
+                  ^1                            ^8.00k
+  235|  8.00k|        simulation->intensity[i] /= maximum;
+  236|  8.00k|    }
+  237|       |
+  238|      1|    return 1;
+  239|      2|}
+

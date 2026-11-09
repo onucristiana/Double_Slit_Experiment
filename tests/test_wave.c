@@ -129,6 +129,48 @@ void test_double_slit_invalid(void) {
     )));
 }
 
+
+void test_wave_extra_coverage(void) {
+    Vector2 s1 = vector2_create(0.0, 0.0001);
+    Vector2 s2 = vector2_create(0.0, -0.0001);
+    Vector2 p = vector2_create(1.0, 0.0);
+
+    Complex result;
+
+    // Invalid amplitude
+    result = wave_amplitude(INFINITY, 500e-9, 1.0, 0.0);
+    assert(isnan(result.real));
+    assert(isnan(result.imag));
+
+    // Invalid coordinates, one at a time
+    Vector2 invalid = s1;
+    invalid.x = NAN;
+    assert(isnan(double_slit_intensity(invalid, s2, p, 500e-9, 1.0)));
+
+    invalid = s1;
+    invalid.y = NAN;
+    assert(isnan(double_slit_intensity(invalid, s2, p, 500e-9, 1.0)));
+
+    invalid = s2;
+    invalid.x = NAN;
+    assert(isnan(double_slit_intensity(s1, invalid, p, 500e-9, 1.0)));
+
+    invalid = s2;
+    invalid.y = NAN;
+    assert(isnan(double_slit_intensity(s1, invalid, p, 500e-9, 1.0)));
+
+    invalid = p;
+    invalid.x = NAN;
+    assert(isnan(double_slit_intensity(s1, s2, invalid, 500e-9, 1.0)));
+
+    invalid = p;
+    invalid.y = NAN;
+    assert(isnan(double_slit_intensity(s1, s2, invalid, 500e-9, 1.0)));
+
+    printf("Extra wave coverage tests passed!\n");
+}
+
+
 void run_wave_tests(void) {
     test_wave_number();
     test_wave_number_invalid();
@@ -141,6 +183,7 @@ void run_wave_tests(void) {
     test_double_slit_constructive();
     test_double_slit_destructive();
     test_double_slit_invalid();
+    test_wave_extra_coverage();
 
     printf("All wave tests passed!\n");
 }

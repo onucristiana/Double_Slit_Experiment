@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdint.h>
 
 #define EPSILON 1e-9
 
@@ -270,6 +271,135 @@ void test_simulation_null(void) {
     simulation_destroy(NULL);
 }
 
+
+void test_simulation_extra_coverage(void) {
+    Simulation *s = simulation_create(
+        10, 10, 0.02, 0.015,
+        500e-9, 0.0002, 1.0, 1.0
+    );
+
+    assert(s != NULL);
+
+    // Invalid simulation parameters
+    double original = s->wavelength;
+    s->wavelength = NAN;
+    assert(simulation_calculate(s) == 0);
+    s->wavelength = original;
+
+    int original_width = s->width;
+    s->width = 0;
+    assert(simulation_calculate(s) == 0);
+    s->width = original_width;
+
+    int original_height = s->height;
+    s->height = 0;
+    assert(simulation_calculate(s) == 0);
+    s->height = original_height;
+
+    double original_screen_width = s->screen_width;
+    s->screen_width = NAN;
+    assert(simulation_calculate(s) == 0);
+    s->screen_width = original_screen_width;
+
+    s->screen_width = 0.0;
+    assert(simulation_calculate(s) == 0);
+    s->screen_width = original_screen_width;
+
+    double original_screen_height = s->screen_height;
+    s->screen_height = NAN;
+    assert(simulation_calculate(s) == 0);
+    s->screen_height = original_screen_height;
+
+    s->screen_height = 0.0;
+    assert(simulation_calculate(s) == 0);
+    s->screen_height = original_screen_height;
+
+    // Null intensity buffer
+    double *original_buffer = s->intensity;
+    s->intensity = NULL;
+
+    assert(simulation_calculate(s) == 0);
+    assert(isnan(simulation_get_intensity(s, 0, 0)));
+    assert(simulation_normalize(s) == 0);
+
+    s->intensity = original_buffer;
+
+    // Invalid normalization values
+    s->intensity[0] = NAN;
+    assert(simulation_normalize(s) == 0);
+
+    s->intensity[0] = -1.0;
+    assert(simulation_normalize(s) == 0);
+
+    // Invalid dimensions for normalization
+    s->intensity[0] = 1.0;
+
+    s->width = 0;
+    assert(simulation_normalize(s) == 0);
+    s->width = original_width;
+
+    s->height = 0;
+    assert(simulation_normalize(s) == 0);
+    s->height = original_height;
+
+    simulation_destroy(s);
+
+    // Invalid dimensions during creation
+    assert(simulation_create(
+        10, 10, NAN, 0.015,
+        500e-9, 0.0002, 1.0, 1.0
+    ) == NULL);
+
+    assert(simulation_create(
+        10, 10, 0.02, NAN,
+        500e-9, 0.0002, 1.0, 1.0
+    ) == NULL);
+
+    printf("Extra simulation coverage tests passed!\n");
+}
+
+void test_simulation_nonfinite_intensity(void) {
+    Simulation *s = simulation_create(
+        10, 10,
+        0.02, 0.015,
+        500e-9, 0.0002,
+        1.0, 1e308
+    );
+
+    assert(s != NULL);
+
+    assert(simulation_calculate(s) == 0);
+
+    simulation_destroy(s);
+    printf("Nonfinite intensity test executed!\n");
+}
+
+
+void test_simulation_dimension_overflow(void) {
+    // Valid dimensions
+    assert(simulation_valid_dimensions(10, 10) == 1);
+
+    // Zero dimensions
+    assert(simulation_valid_dimensions(0, 10) == 0);
+    assert(simulation_valid_dimensions(10, 0) == 0);
+
+    // Overflow when multiplying width * height
+    assert(simulation_valid_dimensions(SIZE_MAX, 2) == 0);
+
+    // The product fits size_t, but the double array does not
+    assert(simulation_valid_dimensions(
+        SIZE_MAX / sizeof(double) + 1, 1
+    ) == 0);
+
+    // Boundary case: largest valid number of doubles
+    assert(simulation_valid_dimensions(
+        SIZE_MAX / sizeof(double), 1
+    ) == 1);
+
+    printf("Simulation dimension overflow tests passed!\n");
+}
+
+
 void run_simulation_tests(void) {
     test_simulation_create();
     test_simulation_create_invalid();
@@ -282,6 +412,7 @@ void run_simulation_tests(void) {
     test_simulation_normalize();
     test_simulation_normalize_zero();
     test_simulation_null();
+    test_simulation_extra_coverage();
 
     printf("All simulation tests passed!\n");
 }

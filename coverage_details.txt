@@ -1,0 +1,510 @@
+/Users/cristianaonu/Downloads/C/Double_Slit_Experiment/math/wave.c:
+    1|       |
+    2|       |#include "wave.h"
+    3|       |#include <math.h>
+    4|       |
+    5|    649|#define PI 3.14159265358979323846
+    6|       |
+    7|    657|double wave_number(double wavelength) {
+    8|    657|    if (!isfinite(wavelength) || wavelength <= 0.0) {
+                                               ^655
+  ------------------
+  |  Branch (8:9): [True: 2, False: 655]
+  |  Branch (8:10): [True: 657, Folded]
+  |  Branch (8:10): [Folded, False: 657]
+  |  Branch (8:34): [True: 6, False: 649]
+  ------------------
+    9|      8|        return NAN;
+   10|      8|    }
+   11|       |
+   12|    649|    return 2.0 * PI / wavelength;
+   13|    657|}
+   14|       |
+   15|       |double wave_phase(double wavelength, double distance,
+   16|    653|                  double initial_phase) {
+   17|    653|    if (!isfinite(distance) || !isfinite(initial_phase)) {
+                                             ^652^652
+  ------------------
+  |  Branch (17:9): [True: 1, False: 652]
+  |  Branch (17:10): [True: 653, Folded]
+  |  Branch (17:10): [Folded, False: 653]
+  |  Branch (17:32): [True: 1, False: 651]
+  |  Branch (17:33): [True: 652, Folded]
+  |  Branch (17:33): [Folded, False: 652]
+  ------------------
+   18|      2|        return NAN;
+   19|      2|    }
+   20|       |
+   21|    651|    return wave_number(wavelength) * distance + initial_phase;
+   22|    653|}
+   23|       |
+   24|       |Complex wave_amplitude(double amplitude, double wavelength,
+   25|    651|                       double distance, double initial_phase) {
+   26|    651|    if (!isfinite(amplitude) || amplitude < 0.0) {
+  ------------------
+  |  Branch (26:9): [True: 0, False: 651]
+  |  Branch (26:10): [True: 651, Folded]
+  |  Branch (26:10): [Folded, False: 651]
+  |  Branch (26:33): [True: 3, False: 648]
+  ------------------
+   27|      3|        return complex_create(NAN, NAN);
+   28|      3|    }
+   29|       |
+   30|    648|    double phase = wave_phase(
+   31|    648|        wavelength, distance, initial_phase
+   32|    648|    );
+   33|       |
+   34|    648|    if (!isfinite(phase)) {
+  ------------------
+  |  Branch (34:9): [True: 3, False: 645]
+  |  Branch (34:10): [True: 648, Folded]
+  |  Branch (34:10): [Folded, False: 648]
+  ------------------
+   35|      3|        return complex_create(NAN, NAN);
+   36|      3|    }
+   37|       |
+   38|    645|    return complex_from_polar(amplitude, phase);
+   39|    648|}
+   40|       |
+   41|    325|Complex wave_superposition(Complex a, Complex b) {
+   42|    325|    return complex_add(a, b);
+   43|    325|}
+   44|       |
+   45|    326|double wave_intensity(Complex wave) {
+   46|    326|    return complex_modulus_squared(wave);
+   47|    326|}
+   48|       |
+   49|       |double double_slit_intensity(Vector2 slit1, Vector2 slit2,
+   50|       |                            Vector2 point, double wavelength,
+   51|    325|                            double amplitude) {
+   52|    325|    if (!isfinite(slit1.x) || !isfinite(slit1.y) ||
+  ------------------
+  |  Branch (52:9): [True: 0, False: 325]
+  |  Branch (52:10): [True: 325, Folded]
+  |  Branch (52:10): [Folded, False: 325]
+  |  Branch (52:31): [True: 0, False: 325]
+  |  Branch (52:32): [True: 325, Folded]
+  |  Branch (52:32): [Folded, False: 325]
+  ------------------
+   53|    325|        !isfinite(slit2.x) || !isfinite(slit2.y) ||
+  ------------------
+  |  Branch (53:9): [True: 0, False: 325]
+  |  Branch (53:10): [True: 325, Folded]
+  |  Branch (53:10): [Folded, False: 325]
+  |  Branch (53:31): [True: 0, False: 325]
+  |  Branch (53:32): [True: 325, Folded]
+  |  Branch (53:32): [Folded, False: 325]
+  ------------------
+   54|    325|        !isfinite(point.x) || !isfinite(point.y)) {
+                                            ^324^324
+  ------------------
+  |  Branch (54:9): [True: 1, False: 324]
+  |  Branch (54:10): [True: 325, Folded]
+  |  Branch (54:10): [Folded, False: 325]
+  |  Branch (54:31): [True: 0, False: 324]
+  |  Branch (54:32): [True: 324, Folded]
+  |  Branch (54:32): [Folded, False: 324]
+  ------------------
+   55|      1|        return NAN;
+   56|      1|    }
+   57|       |
+   58|    324|    double distance1 = vector2_distance(slit1, point);
+   59|    324|    double distance2 = vector2_distance(slit2, point);
+   60|       |
+   61|    324|    Complex wave1 = wave_amplitude(
+   62|    324|        amplitude, wavelength, distance1, 0.0
+   63|    324|    );
+   64|       |
+   65|    324|    Complex wave2 = wave_amplitude(
+   66|    324|        amplitude, wavelength, distance2, 0.0
+   67|    324|    );
+   68|       |
+   69|    324|    Complex total = wave_superposition(wave1, wave2);
+   70|       |
+   71|    324|    return wave_intensity(total);
+   72|    325|}
+
+/Users/cristianaonu/Downloads/C/Double_Slit_Experiment/services/simulation.c:
+    1|       |
+    2|       |#include "simulation.h"
+    3|       |#include "../math/wave.h"
+    4|       |
+    5|       |#include <stdlib.h>
+    6|       |#include <stdint.h>
+    7|       |#include <math.h>
+    8|       |
+    9|       |static int valid_parameters(
+   10|       |    double wavelength, double slit_distance,
+   11|       |    double screen_distance, double amplitude
+   12|     20|) {
+   13|     20|    return isfinite(wavelength) && wavelength > 0.0 &&
+  ------------------
+  |  Branch (13:12): [True: 20, Folded]
+  |  Branch (13:12): [Folded, False: 20]
+  |  Branch (13:12): [True: 20, False: 0]
+  |  Branch (13:36): [True: 18, False: 2]
+  ------------------
+   14|     20|           isfinite(slit_distance) && slit_distance > 0.0 &&
+                                                    ^18
+  ------------------
+  |  Branch (14:12): [True: 18, Folded]
+  |  Branch (14:12): [Folded, False: 18]
+  |  Branch (14:12): [True: 18, False: 0]
+  |  Branch (14:39): [True: 17, False: 1]
+  ------------------
+   15|     20|           isfinite(screen_distance) && screen_distance > 0.0 &&
+                                                      ^17
+  ------------------
+  |  Branch (15:12): [True: 17, Folded]
+  |  Branch (15:12): [Folded, False: 17]
+  |  Branch (15:12): [True: 17, False: 0]
+  |  Branch (15:41): [True: 16, False: 1]
+  ------------------
+   16|     20|           isfinite(amplitude) && amplitude >= 0.0;
+                                                ^15
+  ------------------
+  |  Branch (16:12): [True: 16, Folded]
+  |  Branch (16:12): [Folded, False: 16]
+  |  Branch (16:12): [True: 15, False: 1]
+  |  Branch (16:35): [True: 14, False: 1]
+  ------------------
+   17|     20|}
+   18|       |
+   19|       |Simulation *simulation_create(
+   20|       |    int width, int height,
+   21|       |    double screen_width, double screen_height,
+   22|       |    double wavelength, double slit_distance,
+   23|       |    double screen_distance, double amplitude
+   24|     15|) {
+   25|     15|    if (width <= 0 || height <= 0 ||
+                                    ^14
+  ------------------
+  |  Branch (25:9): [True: 1, False: 14]
+  |  Branch (25:23): [True: 1, False: 13]
+  ------------------
+   26|     15|        !isfinite(screen_width) || screen_width <= 0.0 ||
+                      ^13^13                       ^13
+  ------------------
+  |  Branch (26:9): [True: 0, False: 13]
+  |  Branch (26:10): [True: 13, Folded]
+  |  Branch (26:10): [Folded, False: 13]
+  |  Branch (26:36): [True: 1, False: 12]
+  ------------------
+   27|     15|        !isfinite(screen_height) || screen_height <= 0.0 ||
+                      ^12^12                        ^12
+  ------------------
+  |  Branch (27:9): [True: 0, False: 12]
+  |  Branch (27:10): [True: 12, Folded]
+  |  Branch (27:10): [Folded, False: 12]
+  |  Branch (27:37): [True: 1, False: 11]
+  ------------------
+   28|     15|        !valid_parameters(wavelength, slit_distance,
+  ------------------
+  |  Branch (28:9): [True: 2, False: 9]
+  ------------------
+   29|     11|                          screen_distance, amplitude)) {
+   30|      6|        return NULL;
+   31|      6|    }
+   32|       |
+   33|      9|    size_t w = (size_t)width;
+   34|      9|    size_t h = (size_t)height;
+   35|       |
+   36|      9|    if (w > SIZE_MAX / h) {
+  ------------------
+  |  Branch (36:9): [True: 0, False: 9]
+  ------------------
+   37|      0|        return NULL;
+   38|      0|    }
+   39|       |
+   40|      9|    size_t count = w * h;
+   41|       |
+   42|      9|    if (count > SIZE_MAX / sizeof(double)) {
+  ------------------
+  |  Branch (42:9): [True: 0, False: 9]
+  ------------------
+   43|      0|        return NULL;
+   44|      0|    }
+   45|       |
+   46|      9|    Simulation *simulation = malloc(sizeof(Simulation));
+   47|       |
+   48|      9|    if (simulation == NULL) {
+  ------------------
+  |  Branch (48:9): [True: 0, False: 9]
+  ------------------
+   49|      0|        return NULL;
+   50|      0|    }
+   51|       |
+   52|      9|    simulation->intensity = calloc(count, sizeof(double));
+   53|       |
+   54|      9|    if (simulation->intensity == NULL) {
+  ------------------
+  |  Branch (54:9): [True: 0, False: 9]
+  ------------------
+   55|      0|        free(simulation);
+   56|      0|        return NULL;
+   57|      0|    }
+   58|       |
+   59|      9|    simulation->width = width;
+   60|      9|    simulation->height = height;
+   61|      9|    simulation->screen_width = screen_width;
+   62|      9|    simulation->screen_height = screen_height;
+   63|       |
+   64|      9|    simulation->wavelength = wavelength;
+   65|      9|    simulation->slit_distance = slit_distance;
+   66|      9|    simulation->screen_distance = screen_distance;
+   67|      9|    simulation->amplitude = amplitude;
+   68|       |
+   69|      9|    return simulation;
+   70|      9|}
+   71|       |
+   72|     10|void simulation_destroy(Simulation *simulation) {
+   73|     10|    if (simulation == NULL) {
+  ------------------
+  |  Branch (73:9): [True: 1, False: 9]
+  ------------------
+   74|      1|        return;
+   75|      1|    }
+   76|       |
+   77|      9|    free(simulation->intensity);
+   78|      9|    free(simulation);
+   79|      9|}
+   80|       |
+   81|       |int simulation_set_parameters(
+   82|       |    Simulation *simulation,
+   83|       |    double wavelength, double slit_distance,
+   84|       |    double screen_distance, double amplitude
+   85|      6|) {
+   86|      6|    if (simulation == NULL ||
+  ------------------
+  |  Branch (86:9): [True: 1, False: 5]
+  ------------------
+   87|      6|        !valid_parameters(wavelength, slit_distance,
+  ------------------
+  |  Branch (87:9): [True: 4, False: 1]
+  ------------------
+   88|      5|                          screen_distance, amplitude)) {
+   89|      5|        return 0;
+   90|      5|    }
+   91|       |
+   92|      1|    simulation->wavelength = wavelength;
+   93|      1|    simulation->slit_distance = slit_distance;
+   94|      1|    simulation->screen_distance = screen_distance;
+   95|      1|    simulation->amplitude = amplitude;
+   96|       |
+   97|      1|    return 1;
+   98|      6|}
+   99|       |
+  100|      5|int simulation_calculate(Simulation *simulation) {
+  101|      5|    if (simulation == NULL || simulation->intensity == NULL) {
+                                            ^4                       ^4
+  ------------------
+  |  Branch (101:9): [True: 1, False: 4]
+  |  Branch (101:31): [True: 0, False: 4]
+  ------------------
+  102|      1|        return 0;
+  103|      1|    }
+  104|       |
+  105|      4|    if (!valid_parameters(
+  ------------------
+  |  Branch (105:9): [True: 0, False: 4]
+  ------------------
+  106|      4|            simulation->wavelength,
+  107|      4|            simulation->slit_distance,
+  108|      4|            simulation->screen_distance,
+  109|      4|            simulation->amplitude)) {
+  110|      0|        return 0;
+  111|      0|    }
+  112|       |
+  113|      4|    if (simulation->width <= 0 || simulation->height <= 0 ||
+  ------------------
+  |  Branch (113:9): [True: 0, False: 4]
+  |  Branch (113:35): [True: 0, False: 4]
+  ------------------
+  114|      4|        !isfinite(simulation->screen_width) ||
+  ------------------
+  |  Branch (114:9): [True: 0, False: 4]
+  |  Branch (114:10): [True: 4, Folded]
+  |  Branch (114:10): [Folded, False: 4]
+  ------------------
+  115|      4|        simulation->screen_width <= 0.0 ||
+  ------------------
+  |  Branch (115:9): [True: 0, False: 4]
+  ------------------
+  116|      4|        !isfinite(simulation->screen_height) ||
+  ------------------
+  |  Branch (116:9): [True: 0, False: 4]
+  |  Branch (116:10): [True: 4, Folded]
+  |  Branch (116:10): [Folded, False: 4]
+  ------------------
+  117|      4|        simulation->screen_height <= 0.0) {
+  ------------------
+  |  Branch (117:9): [True: 0, False: 4]
+  ------------------
+  118|      0|        return 0;
+  119|      0|    }
+  120|       |
+  121|       |    /*
+  122|       |     * The two slits are represented as point sources
+  123|       |     * in a 2D cross-section of the experiment.
+  124|       |     */
+  125|      4|    Vector2 slit1 = vector2_create(
+  126|      4|        0.0, simulation->slit_distance / 2.0
+  127|      4|    );
+  128|       |
+  129|      4|    Vector2 slit2 = vector2_create(
+  130|      4|        0.0, -simulation->slit_distance / 2.0
+  131|      4|    );
+  132|       |
+  133|    324|    for (int y = 0; y < simulation->height; y++) {
+                                                          ^320
+  ------------------
+  |  Branch (133:21): [True: 320, False: 4]
+  ------------------
+  134|       |
+  135|       |        /*
+  136|       |         * Convert the horizontal pixel position
+  137|       |         * on the detector into a physical coordinate.
+  138|       |         *
+  139|       |         * We use y as the transverse coordinate
+  140|       |         * in the physical 2D cross-section.
+  141|       |         */
+  142|    320|        double position = (
+  143|    320|            ((double)y + 0.5) / simulation->height - 0.5
+  144|    320|        ) * simulation->screen_height;
+  145|       |
+  146|    320|        Vector2 point = vector2_create(
+  147|    320|            simulation->screen_distance, position
+  148|    320|        );
+  149|       |
+  150|    320|        double intensity = double_slit_intensity(
+  151|    320|            slit1,
+  152|    320|            slit2,
+  153|    320|            point,
+  154|    320|            simulation->wavelength,
+  155|    320|            simulation->amplitude
+  156|    320|        );
+  157|       |
+  158|    320|        if (!isfinite(intensity)) {
+  ------------------
+  |  Branch (158:13): [True: 0, False: 320]
+  |  Branch (158:14): [True: 320, Folded]
+  |  Branch (158:14): [Folded, False: 320]
+  ------------------
+  159|      0|            return 0;
+  160|      0|        }
+  161|       |
+  162|       |        /*
+  163|       |         * The idealized slit model is uniform
+  164|       |         * along the other screen direction.
+  165|       |         */
+  166|  32.3k|        for (int x = 0; x < simulation->width; x++) {
+                      ^320                                   ^32.0k
+  ------------------
+  |  Branch (166:25): [True: 32.0k, False: 320]
+  ------------------
+  167|  32.0k|            size_t index =
+  168|  32.0k|                (size_t)y * simulation->width + x;
+  169|       |
+  170|  32.0k|            simulation->intensity[index] = intensity;
+  171|  32.0k|        }
+  172|    320|    }
+  173|       |
+  174|      4|    return 1;
+  175|      4|}
+  176|       |
+  177|       |double simulation_get_intensity(
+  178|       |    const Simulation *simulation, int x, int y
+  179|  32.1k|) {
+  180|  32.1k|    if (simulation == NULL || simulation->intensity == NULL) {
+                                            ^32.1k                   ^32.1k
+  ------------------
+  |  Branch (180:9): [True: 1, False: 32.1k]
+  |  Branch (180:31): [True: 0, False: 32.1k]
+  ------------------
+  181|      1|        return NAN;
+  182|      1|    }
+  183|       |
+  184|  32.1k|    if (x < 0 || x >= simulation->width ||
+                               ^32.1k
+  ------------------
+  |  Branch (184:9): [True: 1, False: 32.1k]
+  |  Branch (184:18): [True: 1, False: 32.1k]
+  ------------------
+  185|  32.1k|        y < 0 || y >= simulation->height) {
+                      ^32.1k   ^32.1k
+  ------------------
+  |  Branch (185:9): [True: 1, False: 32.1k]
+  |  Branch (185:18): [True: 1, False: 32.1k]
+  ------------------
+  186|      4|        return NAN;
+  187|      4|    }
+  188|       |
+  189|  32.1k|    size_t index = (size_t)y * simulation->width + x;
+  190|       |
+  191|  32.1k|    return simulation->intensity[index];
+  192|  32.1k|}
+  193|       |
+  194|      3|int simulation_normalize(Simulation *simulation) {
+  195|      3|    if (simulation == NULL || simulation->intensity == NULL ||
+                                            ^2                       ^2
+  ------------------
+  |  Branch (195:9): [True: 1, False: 2]
+  |  Branch (195:31): [True: 0, False: 2]
+  ------------------
+  196|      3|        simulation->width <= 0 || simulation->height <= 0) {
+                      ^2                        ^2
+  ------------------
+  |  Branch (196:9): [True: 0, False: 2]
+  |  Branch (196:35): [True: 0, False: 2]
+  ------------------
+  197|      1|        return 0;
+  198|      1|    }
+  199|       |
+  200|      2|    size_t count =
+  201|      2|        (size_t)simulation->width * simulation->height;
+  202|       |
+  203|      2|    double maximum = 0.0;
+  204|       |
+  205|  16.0k|    for (size_t i = 0; i < count; i++) {
+                                                ^16.0k
+  ------------------
+  |  Branch (205:24): [True: 16.0k, False: 2]
+  ------------------
+  206|  16.0k|        double value = simulation->intensity[i];
+  207|       |
+  208|  16.0k|        if (!isfinite(value) || value < 0.0) {
+  ------------------
+  |  Branch (208:13): [True: 0, False: 16.0k]
+  |  Branch (208:14): [True: 16.0k, Folded]
+  |  Branch (208:14): [Folded, False: 16.0k]
+  |  Branch (208:33): [True: 0, False: 16.0k]
+  ------------------
+  209|      0|            return 0;
+  210|      0|        }
+  211|       |
+  212|  16.0k|        if (value > maximum) {
+  ------------------
+  |  Branch (212:13): [True: 4, False: 15.9k]
+  ------------------
+  213|      4|            maximum = value;
+  214|      4|        }
+  215|  16.0k|    }
+  216|       |
+  217|      2|    if (maximum == 0.0) {
+  ------------------
+  |  Branch (217:9): [True: 1, False: 1]
+  ------------------
+  218|      1|        return 1;
+  219|      1|    }
+  220|       |
+  221|  8.00k|    for (size_t i = 0; i < count; i++) {
+                  ^1                            ^8.00k
+  ------------------
+  |  Branch (221:24): [True: 8.00k, False: 1]
+  ------------------
+  222|  8.00k|        simulation->intensity[i] /= maximum;
+  223|  8.00k|    }
+  224|       |
+  225|      1|    return 1;
+  226|      2|}
+

@@ -5,11 +5,20 @@
 #include "../services/simulation.h"
 
 /*
- * Calculates interference intensities using Metal.
- *
+ * Initializes Metal resources once.
  * Returns 1 on success, 0 on failure.
- * Writes the results into simulation->intensity.
+ */
+int metal_simulation_init(void);
+
+/*
+ * Calculates the interference pattern on GPU.
+ * Returns 1 on success, 0 on failure.
  */
 int metal_simulation_calculate(Simulation *simulation);
+
+/*
+ * Releases Metal resources.
+ */
+void metal_simulation_destroy(void);
 
 #endif

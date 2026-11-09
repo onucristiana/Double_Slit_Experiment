@@ -6,6 +6,14 @@
 #include <stdint.h>
 #include <math.h>
 
+#ifndef SIMULATION_MALLOC
+#define SIMULATION_MALLOC malloc
+#endif
+
+#ifndef SIMULATION_CALLOC
+#define SIMULATION_CALLOC calloc
+#endif
+
 static int valid_parameters(
     double wavelength, double slit_distance,
     double screen_distance, double amplitude
@@ -14,6 +22,29 @@ static int valid_parameters(
            isfinite(slit_distance) && slit_distance > 0.0 &&
            isfinite(screen_distance) && screen_distance > 0.0 &&
            isfinite(amplitude) && amplitude >= 0.0;
+}
+
+#ifdef SIMULATION_TEST_ALLOCATORS
+void *test_malloc(size_t size);
+void *test_calloc(size_t count, size_t size);
+#endif
+
+int simulation_valid_dimensions(size_t width, size_t height) {
+    if (width == 0 || height == 0) {
+        return 0;
+    }
+
+    if (width > SIZE_MAX / height) {
+        return 0;
+    }
+
+    size_t count = width * height;
+
+    if (count > SIZE_MAX / sizeof(double)) {
+        return 0;
+    }
+
+    return 1;
 }
 
 Simulation *simulation_create(
@@ -33,23 +64,19 @@ Simulation *simulation_create(
     size_t w = (size_t)width;
     size_t h = (size_t)height;
 
-    if (w > SIZE_MAX / h) {
+    if (!simulation_valid_dimensions(w, h)) {
         return NULL;
     }
 
     size_t count = w * h;
 
-    if (count > SIZE_MAX / sizeof(double)) {
-        return NULL;
-    }
-
-    Simulation *simulation = malloc(sizeof(Simulation));
+    Simulation *simulation = SIMULATION_MALLOC(sizeof(Simulation));
 
     if (simulation == NULL) {
         return NULL;
     }
 
-    simulation->intensity = calloc(count, sizeof(double));
+    simulation->intensity = SIMULATION_CALLOC(count, sizeof(double));
 
     if (simulation->intensity == NULL) {
         free(simulation);

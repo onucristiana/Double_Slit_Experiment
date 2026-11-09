@@ -1,5 +1,6 @@
 
 #ifndef SIMULATION_H
+#include <stddef.h>
 #define SIMULATION_H
 
 typedef struct {
@@ -56,5 +57,7 @@ double simulation_get_intensity(
 //Normalizes intensities to the interval [0, 1].
 //Returns 1 on success, 0 on failure.
 int simulation_normalize(Simulation *simulation);
+
+int simulation_valid_dimensions(size_t width, size_t height);
 
 #endif
