@@ -1,19 +1,25 @@
 
+#include "raylib.h"
+
 #include "graphics/renderer.h"
 #include "services/simulation.h"
+#include "ui/controls.h"
 
 #include <stdio.h>
 
 int main(void) {
+    Controls controls;
+    controls_init(&controls);
+
     Simulation *simulation = simulation_create(
-        800,       // Width in pixels
-        600,       // Height in pixels
-        0.02,      // Physical screen width: 20 mm
-        0.015,     // Physical screen height: 15 mm
-        500e-9,    // Wavelength: 500 nm
-        0.0002,    // Slit separation: 0.2 mm
-        1.0,       // Distance to screen: 1 m
-        1.0        // Amplitude
+        800,
+        600,
+        0.02,
+        0.015,
+        controls.wavelength_nm * 1e-9,
+        controls.slit_distance_mm * 1e-3,
+        controls.screen_distance_m,
+        1.0
     );
 
     if (simulation == NULL) {
@@ -30,7 +36,27 @@ int main(void) {
     renderer_init(1200, 800);
 
     while (!renderer_should_close()) {
-        renderer_draw(simulation);
+        float delta_time = GetFrameTime();
+
+        int changed = controls_update(
+            &controls, delta_time
+        );
+
+        if (changed) {
+            int success = simulation_set_parameters(
+                simulation,
+                controls.wavelength_nm * 1e-9,
+                controls.slit_distance_mm * 1e-3,
+                controls.screen_distance_m,
+                1.0
+            );
+
+            if (success) {
+                simulation_calculate(simulation);
+            }
+        }
+
+        renderer_draw(simulation, &controls);
     }
 
     renderer_close();

@@ -2,19 +2,25 @@
 #include "renderer.h"
 #include "raylib.h"
 
-#include <stddef.h>
 #include <math.h>
-
-#define WINDOW_WIDTH 1200
-#define WINDOW_HEIGHT 800
+#include <stddef.h>
 
 #define SOURCE_X 130
 #define SLIT_X 450
 #define SCREEN_X 900
-
 #define CENTER_Y 400
-#define SLIT_GAP 70
-#define SLIT_OPENING 16
+
+#define SCREEN_TOP 100
+#define SCREEN_HEIGHT 600
+#define SCREEN_WIDTH 45
+
+static int slit_offset(const Simulation *simulation) {
+    if (simulation == NULL) return 35;
+
+    return (int)(
+        35.0 * simulation->slit_distance / 0.0002
+    );
+}
 
 static void draw_source(void) {
     DrawCircle(SOURCE_X, CENTER_Y, 12, RED);
@@ -28,34 +34,37 @@ static void draw_source(void) {
     );
 }
 
-static void draw_slits(void) {
-    int top = CENTER_Y - SLIT_GAP / 2;
-    int bottom = CENTER_Y + SLIT_GAP / 2;
+static void draw_slits(const Simulation *simulation) {
+    int offset = slit_offset(simulation);
 
-    Color barrier = GRAY;
+    int top = CENTER_Y - offset;
+    int bottom = CENTER_Y + offset;
+
+    const int opening = 16;
 
     DrawRectangle(
         SLIT_X - 5,
-        100,
+        SCREEN_TOP,
         10,
-        top - SLIT_OPENING / 2 - 100,
-        barrier
+        top - opening / 2 - SCREEN_TOP,
+        GRAY
     );
 
     DrawRectangle(
         SLIT_X - 5,
-        top + SLIT_OPENING / 2,
+        top + opening / 2,
         10,
-        SLIT_GAP - SLIT_OPENING,
-        barrier
+        bottom - top - opening,
+        GRAY
     );
 
     DrawRectangle(
         SLIT_X - 5,
-        bottom + SLIT_OPENING / 2,
+        bottom + opening / 2,
         10,
-        700 - bottom - SLIT_OPENING / 2,
-        barrier
+        SCREEN_TOP + SCREEN_HEIGHT -
+            bottom - opening / 2,
+        GRAY
     );
 
     DrawText(
@@ -67,18 +76,83 @@ static void draw_slits(void) {
     );
 }
 
+static void draw_waves(
+    const Simulation *simulation,
+    double animation_time
+) {
+    if (simulation == NULL) return;
+
+    int offset = slit_offset(simulation);
+
+    float spacing = (float)(
+        22.0 * simulation->wavelength / 500e-9
+    );
+
+    float speed = 65.0f;
+
+    float phase = fmodf(
+        (float)animation_time * speed,
+        spacing
+    );
+
+    Vector2 slit1 = {
+        SLIT_X,
+        CENTER_Y - offset
+    };
+
+    Vector2 slit2 = {
+        SLIT_X,
+        CENTER_Y + offset
+    };
+
+    /*
+     * Draw only inside the region between
+     * the barrier and the detection screen.
+     */
+    BeginScissorMode(
+        SLIT_X + 6,
+        SCREEN_TOP,
+        SCREEN_X - SLIT_X - 6,
+        SCREEN_HEIGHT
+    );
+
+    for (float radius = phase;
+         radius < 650.0f;
+         radius += spacing) {
+
+        if (radius < 1.0f) continue;
+
+        DrawCircleLines(
+            (int)slit1.x,
+            (int)slit1.y,
+            radius,
+            Fade(SKYBLUE, 0.35f)
+        );
+
+        DrawCircleLines(
+            (int)slit2.x,
+            (int)slit2.y,
+            radius,
+            Fade(YELLOW, 0.35f)
+        );
+    }
+
+    EndScissorMode();
+}
+
 static void draw_screen(const Simulation *simulation) {
-    if (simulation == NULL || simulation->intensity == NULL) {
+    if (simulation == NULL ||
+        simulation->intensity == NULL) {
         return;
     }
 
-    int screen_height = 600;
-    int screen_top = CENTER_Y - screen_height / 2;
-    int screen_width = 45;
+    double maximum =
+        4.0 * simulation->amplitude *
+        simulation->amplitude;
 
-    for (int y = 0; y < screen_height; y++) {
+    for (int y = 0; y < SCREEN_HEIGHT; y++) {
         int simulation_y =
-            y * simulation->height / screen_height;
+            y * simulation->height / SCREEN_HEIGHT;
 
         double intensity = simulation_get_intensity(
             simulation,
@@ -86,20 +160,11 @@ static void draw_screen(const Simulation *simulation) {
             simulation_y
         );
 
-        if (!isfinite(intensity)) {
-            intensity = 0.0;
-        }
-
-        /*
-         * For two equal coherent sources,
-         * the maximum theoretical intensity is 4*A*A.
-         */
-        double maximum =
-            4.0 * simulation->amplitude * simulation->amplitude;
-
         double normalized = 0.0;
 
-        if (maximum > 0.0 && isfinite(maximum)) {
+        if (isfinite(intensity) &&
+            isfinite(maximum) &&
+            maximum > 0.0) {
             normalized = intensity / maximum;
         }
 
@@ -118,8 +183,8 @@ static void draw_screen(const Simulation *simulation) {
 
         DrawRectangle(
             SCREEN_X,
-            screen_top + y,
-            screen_width,
+            SCREEN_TOP + y,
+            SCREEN_WIDTH,
             1,
             color
         );
@@ -127,10 +192,10 @@ static void draw_screen(const Simulation *simulation) {
 
     DrawRectangleLines(
         SCREEN_X,
-        screen_top,
-        screen_width,
-        screen_height,
-        RAYWHITE
+        SCREEN_TOP,
+        SCREEN_WIDTH,
+        SCREEN_HEIGHT,
+        WHITE
     );
 
     DrawText(
@@ -139,32 +204,6 @@ static void draw_screen(const Simulation *simulation) {
         720,
         20,
         RAYWHITE
-    );
-}
-
-static void draw_connections(void) {
-    DrawLine(
-        SOURCE_X,
-        CENTER_Y,
-        SLIT_X,
-        CENTER_Y,
-        Fade(RED, 0.5f)
-    );
-
-    DrawLine(
-        SLIT_X,
-        CENTER_Y - SLIT_GAP / 2,
-        SCREEN_X,
-        CENTER_Y - 150,
-        Fade(YELLOW, 0.35f)
-    );
-
-    DrawLine(
-        SLIT_X,
-        CENTER_Y + SLIT_GAP / 2,
-        SCREEN_X,
-        CENTER_Y + 150,
-        Fade(YELLOW, 0.35f)
     );
 }
 
@@ -177,20 +216,28 @@ int renderer_should_close(void) {
     return WindowShouldClose();
 }
 
-void renderer_draw(const Simulation *simulation) {
+void renderer_draw(
+    const Simulation *simulation,
+    const Controls *controls
+) {
+    if (simulation == NULL || controls == NULL) {
+        return;
+    }
+
     BeginDrawing();
 
     ClearBackground((Color){15, 18, 30, 255});
 
     DrawText(
         "DOUBLE SLIT EXPERIMENT",
-        340, 35, 32, RAYWHITE
+        300, 35, 32, RAYWHITE
     );
 
-    draw_connections();
+    draw_waves(simulation, controls->animation_time);
     draw_source();
-    draw_slits();
+    draw_slits(simulation);
     draw_screen(simulation);
+    controls_draw(controls);
 
     EndDrawing();
 }
