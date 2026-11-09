@@ -20,3 +20,17 @@ int main(void) {
     test_simulation_dimension_overflow();
     return 0;
 }
+
+/*
+ clang -std=c11 -O3 -Wall -Wextra \
+graphics_main.c \
+graphics/renderer.c \
+ui/controls.c \
+services/simulation.c \
+math/*.c \
+-o double_slit \
+$(pkg-config --cflags --libs raylib) \
+-lm
+
+./double_slit  
+ */
