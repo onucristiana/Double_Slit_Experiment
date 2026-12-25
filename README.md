@@ -14,6 +14,7 @@ An interactive C application that simulates the interference of light in the dou
 ## Table of Contents
 
 - [Overview](#overview)
+- [Application Preview](#application-preview)
 - [Features](#features)
 - [Project Structure](#project-structure)
 - [Installation and Running](#installation-and-running)
@@ -28,6 +29,12 @@ An interactive C application that simulates the interference of light in the dou
 The double-slit experiment demonstrates the wave nature of light. When light passes through two narrow slits, the waves overlap and create a pattern of bright and dark fringes on a detection screen.
 
 The application visualizes this phenomenon in two dimensions and allows the user to change the physical parameters of the experiment in real time. It also provides separate CPU and GPU implementations of the intensity calculation for comparison.
+
+## Application Preview
+
+![Double Slit Experiment — application window](docs/simulation.png)
+
+*The running application with its default settings: wavelength 500 nm, slit separation 0.20 mm and screen distance 1.00 m.*
 
 ## Features
 
@@ -68,7 +75,10 @@ Double_Slit_Experiment/
 │   ├── test_metal.c
 │   ├── test_raylib.c
 │   └── benchmark.c
+├── docs/
+│   └── simulation.png
 ├── graphics_main.c
+├── README.md
 └── main.c
 ```
 
@@ -90,6 +100,12 @@ Double_Slit_Experiment/
 - macOS with Metal support for GPU tests and benchmarks
 - Xcode Command Line Tools on macOS
 
+If the Xcode Command Line Tools are not installed, run:
+
+```bash
+xcode-select --install
+```
+
 Install the dependencies on macOS with Homebrew:
 
 ```bash
@@ -105,7 +121,7 @@ cd Double_Slit_Experiment
 
 ### Build the graphical application
 
-Run the following command from the project root:
+Open the project folder in VS Code and use **Terminal > New Terminal**, or navigate to the project root in macOS Terminal. Run the following command from the project root:
 
 ```bash
 clang -std=c11 -O3 -Wall -Wextra \
@@ -116,24 +132,56 @@ clang -std=c11 -O3 -Wall -Wextra \
 ./double_slit
 ```
 
+The compiler creates the executable `double_slit`. Running `./double_slit` opens the graphical window shown above. If you have not changed the source code, you can start the existing executable again without recompiling.
+
 The interactive application uses the CPU simulation. The Metal implementation is available separately through the GPU test and benchmark programs.
 
 ## User Guide
 
-The window shows the light source on the left, the double slit, animated wavefronts, the detection screen and a control panel on the right.
+The window is organized from left to right:
 
-| Control | Range / Action | Default |
+- **Light source:** the red point represents the source illuminating the two slits.
+- **Double slit:** the gray barrier contains two openings. The separation between the openings changes with the slit distance slider.
+- **Wavefronts:** the blue and yellow curved lines represent waves propagating from the two slits.
+- **Detection screen:** the yellow and black bands show the calculated intensity. Bright bands represent constructive interference, while dark bands represent destructive interference.
+- **Controls:** the panel on the right allows the user to experiment with physical parameters and animation playback.
+
+### Interactive Controls
+
+Click and drag each slider horizontally using the mouse. The numerical value is displayed above the slider, and the interference pattern is recalculated when a parameter changes.
+
+| Control | Range | Default |
 | --- | --- | --- |
 | Wavelength | 380–750 nm | 500 nm |
-| Slit distance | 0.1–0.5 mm | 0.2 mm |
-| Screen distance | 0.5–2.5 m | 1.0 m |
-| Pause / Resume | Stops or restarts wave animation | Running |
+| Slit distance | 0.10–0.50 mm | 0.20 mm |
+| Screen distance | 0.50–2.50 m | 1.00 m |
+| Pause / Resume | Animation playback | Running |
 
-Drag the sliders with the mouse to update the interference pattern. Increasing the wavelength or screen distance generally increases the spacing between fringes, while increasing the slit separation decreases it.
+#### Wavelength
 
-<!-- To add a real screenshot, save it as docs/simulation.png and uncomment the next line.
-![Double slit simulation](docs/simulation.png)
--->
+Changes the wavelength of the light passing through the slits. Increasing it generally makes the bright and dark fringes farther apart; decreasing it makes them closer together. The spacing of the animated wavefronts also changes. The detection screen uses yellow brightness to represent intensity rather than displaying the actual wavelength-dependent color.
+
+#### Slit Distance
+
+Changes the distance between the two openings in the barrier. Increasing the separation generally produces more closely spaced fringes on the detection screen. Decreasing the separation spreads the fringes farther apart. The graphical slit positions update accordingly.
+
+#### Screen Distance
+
+Changes the physical distance from the slits to the detection screen used in the simulation. Increasing this distance generally spreads the interference fringes farther apart; decreasing it brings them closer together. The drawing of the screen stays in the same position in the window.
+
+#### Pause / Resume
+
+Click **PAUSE** to freeze the animated wavefronts so that the experiment can be examined more easily. The button then changes to **RESUME**. Clicking it again restarts the animation from the paused state. The sliders remain usable even when the animation is paused.
+
+### Suggested Experiment
+
+1. Start the application with the default parameter values.
+2. Increase the wavelength and observe how the fringes spread apart.
+3. Increase the slit distance and observe the opposite effect.
+4. Adjust the screen distance and compare the resulting pattern.
+5. Press **PAUSE** to examine the wavefronts and the detection screen.
+
+Close the window to exit the program.
 
 ## Mathematical Model
 
